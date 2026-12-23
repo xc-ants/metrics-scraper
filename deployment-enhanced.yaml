@@ -1,0 +1,93 @@
+# Upgrade an existing metrics-scraper installation. Requires node proxy access.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: metrics-scraper-enhanced-read}
+rules:
+  - apiGroups: [""]
+    resources: ["nodes/proxy"]
+    verbs: ["get"]
+  - nonResourceURLs: ["/metrics"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: metrics-scraper-enhanced-read}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: metrics-scraper-enhanced-read
+subjects:
+  - {kind: ServiceAccount, name: metrics-scraper, namespace: kube-ops}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: metrics-scraper-enhanced-rc6
+  namespace: kube-ops
+data:
+  scraper.yaml: |
+    mode: "enhanced"
+    cluster: "local"
+    storage: "sqlite"
+    dbFile: /data/metrics.db
+    tokenFile: /access/token
+    collectors:
+      kubelet: enabled
+      cadvisor: enabled
+      apiserver: enabled
+      nodeExporter: disabled
+      ksm: disabled
+      etcd: disabled
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metrics-scraper
+  namespace: kube-ops
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: metrics-scraper}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/instance: metrics-scraper}
+    spec:
+      serviceAccountName: metrics-scraper
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: scraper
+          image: "docker.io/library/metrics-scraper:2.0.0-rc.6"
+          imagePullPolicy: Never
+          args: ["--config=/config/scraper.yaml"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          ports: [{containerPort: 8000}]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "2", memory: 1Gi}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000, scheme: HTTP}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8000, scheme: HTTP}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: temp, mountPath: /tmp}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: access, mountPath: /access, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: metrics-scraper-enhanced-rc6}
+        - name: temp
+          emptyDir: {sizeLimit: 256Mi}
+        - name: data
+          emptyDir: {sizeLimit: 3Gi}
+        - name: access
+          secret: {secretName: metrics-scraper-access}

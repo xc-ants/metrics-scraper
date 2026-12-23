@@ -1,0 +1,10 @@
+.git
+dist
+.tmp
+*.db*
+*.key
+*.pem
+*.crt
+.env*
+coverage
+*.token

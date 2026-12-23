@@ -1,0 +1,10 @@
+mode: standard
+cluster: local
+listen: 127.0.0.1:8000
+tokenFile: ./scraper.token
+storage: sqlite
+dbFile: ./metrics.db
+namespaces: [demo]
+policies:
+  pod:
+    retention: 3h

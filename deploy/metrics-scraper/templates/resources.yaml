@@ -1,0 +1,184 @@
+{{- $name := .Release.Name }}
+{{- $ns := .Release.Namespace }}
+{{- $global := printf "%s-%s" $ns $name }}
+{{- $role := "Role" }}
+{{- if .Values.clusterWide }}{{ $role = "ClusterRole" }}{{ end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ $role }}
+metadata:
+  name: {{ $global }}
+  {{ if not .Values.clusterWide }}namespace: {{ $ns }}{{ end }}
+rules:
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"{{ if .Values.clusterWide }}, "nodes"{{ end }}]
+    verbs: ["list"]
+  {{ if ne .Values.mode "legacy" }}
+  - apiGroups: [""]
+    resources: ["pods","resourcequotas","persistentvolumeclaims"{{ if .Values.clusterWide }},"nodes","namespaces","persistentvolumes"{{ end }}]
+    verbs: ["list","watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments","replicasets","statefulsets","daemonsets"]
+    verbs: ["list","watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs","cronjobs"]
+    verbs: ["list","watch"]
+  {{ if and .Values.clusterWide .Values.allowNodeProxy }}
+  - apiGroups: [""]
+    resources: ["nodes/proxy"]
+    verbs: ["get"]
+  {{ end }}
+  {{ if and .Values.clusterWide .Values.allowAPIMetrics (eq .Values.mode "enhanced") }}
+  - nonResourceURLs: ["/metrics"]
+    verbs: ["get"]
+  {{ end }}
+  {{ end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ $role }}Binding
+metadata:
+  name: {{ $global }}
+  {{ if not .Values.clusterWide }}namespace: {{ $ns }}{{ end }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: {{ $role }}
+  name: {{ $global }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ $ns }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+data:
+  scraper.yaml: |
+    mode: {{ printf "%q" .Values.mode }}
+    cluster: {{ printf "%q" .Values.cluster }}
+    storage: {{ printf "%q" .Values.storage }}
+    dbFile: /data/metrics.db
+    {{ if not .Values.clusterWide }}namespaces: [{{ printf "%q" $ns }}]{{ end }}
+    {{ if ne .Values.mode "legacy" }}
+    tokenFile: /access/token
+    {{ if .Values.tlsSecret }}
+    tlsCert: /tls/tls.crt
+    tlsKey: /tls/tls.key
+    {{ end }}
+    collectors:
+      kubelet: {{ if and .Values.clusterWide .Values.allowNodeProxy }}auto{{ else }}disabled{{ end }}
+      cadvisor: {{ if and .Values.clusterWide .Values.allowNodeProxy }}auto{{ else }}disabled{{ end }}
+      apiserver: {{ if and .Values.clusterWide .Values.allowAPIMetrics (eq .Values.mode "enhanced") }}auto{{ else }}disabled{{ end }}
+      {{ if and .Values.enableEtcd .Values.endpoints .Values.clusterWide (eq .Values.mode "enhanced") }}etcd: enabled{{ end }}
+    {{ if .Values.endpoints }}
+    endpoints:
+{{ .Values.endpoints | indent 6 }}
+    {{ end }}
+    {{ end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+spec:
+  selector: {app.kubernetes.io/instance: {{ $name }}}
+  ports:
+    - name: {{ if and .Values.tlsSecret (ne .Values.mode "legacy") }}https{{ else }}http{{ end }}
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ $name }}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/instance: {{ $name }}}
+    spec:
+      serviceAccountName: {{ $name }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: scraper
+          image: {{ printf "%q" .Values.image }}
+          args: ["--config=/config/scraper.yaml"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          ports: [{containerPort: 8000}]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "2", memory: 1Gi}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000, scheme: {{ if and .Values.tlsSecret (ne .Values.mode "legacy") }}HTTPS{{ else }}HTTP{{ end }}}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8000, scheme: {{ if and .Values.tlsSecret (ne .Values.mode "legacy") }}HTTPS{{ else }}HTTP{{ end }}}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: temp, mountPath: /tmp}
+            - {name: config, mountPath: /config, readOnly: true}
+            {{ if ne .Values.mode "legacy" }}
+            - {name: access, mountPath: /access, readOnly: true}
+            {{ if .Values.tlsSecret }}
+            - {name: tls, mountPath: /tls, readOnly: true}
+            {{ end }}
+            {{ if .Values.endpointSecret }}
+            - {name: endpoint, mountPath: /endpoint, readOnly: true}
+            {{ end }}
+            {{ end }}
+      volumes:
+        - name: config
+          configMap: {name: {{ $name }}}
+        - name: temp
+          emptyDir: {sizeLimit: 256Mi}
+        - name: data
+          {{ if .Values.existingClaim }}persistentVolumeClaim: {claimName: {{ .Values.existingClaim }}}{{ else }}emptyDir: {sizeLimit: 3Gi}{{ end }}
+        {{ if ne .Values.mode "legacy" }}
+        - name: access
+          secret: {secretName: {{ .Values.tokenSecret }}}
+        {{ if .Values.tlsSecret }}
+        - name: tls
+          secret: {secretName: {{ .Values.tlsSecret }}}
+        {{ end }}
+        {{ if .Values.endpointSecret }}
+        - name: endpoint
+          secret: {secretName: {{ .Values.endpointSecret }}}
+        {{ end }}
+        {{ end }}
+{{ if .Values.networkPolicy }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/instance: {{ $name }}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ if .Values.clientNamespace }}{{ .Values.clientNamespace }}{{ else }}{{ $ns }}{{ end }}
+      ports: [{protocol: TCP, port: 8000}]
+{{ end }}
+

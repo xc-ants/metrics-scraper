@@ -1,0 +1,274 @@
+# RC8 · Metrics Scraper 完整安装及升级清单（Bash，在目标集群管理机执行）
+# 本版整合 RC1 基础资源、RC2–7 增强采集、Agent 网络策略。仅应用本文件即可部署采集端。
+# 默认通过 API Server /metrics 采集 etcd 请求 P95 和 QPS，不需要 etcd 管理证书。
+# 首先确认集群、节点架构、Metrics API 和管理员权限。没有可用的 metrics-server 时先恢复它。
+#   kubectl config current-context
+#   kubectl get nodes -L kubernetes.io/arch
+#   kubectl get apiservice v1beta1.metrics.k8s.io
+#   kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes >/dev/null
+#   kubectl get --raw /apis/metrics.k8s.io/v1beta1/pods >/dev/null
+# 离线部署：在每台可调度节点选择一种运行时，arm64 换对应包。确认导入后的名称与 image 完全相同。
+#   docker load -i metrics-scraper-2.0.0-rc.8-docker-amd64.tar
+#   ctr -n k8s.io images import metrics-scraper-2.0.0-rc.8-docker-amd64.tar
+# 使用私库时改 image 为实际地址，并将 Never 改为 IfNotPresent；按需在本命名空间配置 imagePullSecrets。
+#
+# 1. 初始化命名空间和 API 专用 Secret。仅新装生成；已有集群复用原值，不要用 AGENT_TOKEN。
+#    旧集群若丢失 Secret，请先从可信备份恢复，避免意外轮换。以下每个代码段移除行首注释执行。
+#   set -euo pipefail
+#   set +x
+#   kubectl create namespace kube-ops --dry-run=client -o yaml | kubectl apply -f -
+#   old=$(kubectl -n kube-ops get secret metrics-scraper-access --ignore-not-found -o name)
+#   if [ -z "$old" ]; then
+#     (umask 077; f=$(mktemp); trap 'rm -f "$f"' EXIT; openssl rand -hex 32 | tr -d '\n' >"$f"; kubectl -n kube-ops create secret generic metrics-scraper-access --from-file=token="$f")
+#   fi
+#   kubectl -n kube-ops get secret metrics-scraper-access -o jsonpath='{.data.token}' | base64 -d | awk 'length>=32{ok=1} END{exit !ok}'
+#
+# 2. 升级前确认原 Service 类型和持久卷。默认 ClusterIP，不开放 NodePort。旧外部访问请先规划迁移。
+#    默认 emptyDir 随 Pod 删除而丢失历史；升级前请备份。使用已有 PVC 时按文件末尾说明修改再应用。
+#    单实例 Recreate 会有短暂中断。不要先删除旧部署，不要用本文件整体 delete（含 Namespace）。
+#   kubectl diff -f metrics-scraper.yaml     # 返回 1 表示有差异，单独执行
+#   kubectl apply -f metrics-scraper.yaml
+#   kubectl -n kube-ops rollout status deploy/metrics-scraper --timeout=420s
+#   kubectl -n kube-ops get pods,svc,endpoints
+#
+# 3. 使用采集器身份实际查询两个聚合 API，不能仅用管理员权限判断。执行者需要 impersonate。
+#   SA=system:serviceaccount:kube-ops:metrics-scraper
+#   for r in nodes pods; do
+#     kubectl auth can-i list "$r.metrics.k8s.io" -A --as="$SA"
+#     kubectl --as="$SA" get --raw="/apis/metrics.k8s.io/v1beta1/$r" >/dev/null && echo "$r OK"
+#   done
+#   kubectl -n kube-ops port-forward svc/metrics-scraper 18000:8000
+# 另开终端执行，端口转发保持在本机。若无 Ready 端点，改为 port-forward pod/<实际Pod名>。
+#   curl -fsS http://127.0.0.1:18000/healthz
+#   curl -fsS http://127.0.0.1:18000/readyz
+#   set +x
+#   kubectl -n kube-ops get secret metrics-scraper-access -o go-template='header = "Authorization: Bearer {{.data.token | base64decode}}"' | curl -q -fsS -K - http://127.0.0.1:18000/api/v2/diagnostics
+# healthz 只证明进程存活。readyz 503 时检查 jobs 中 resources/Pod/ 和 resources/Node/。
+# upstream_access_denied 包括 401 和 403；权限正常时查 SA 令牌、聚合层和 metrics-server 日志。
+# 连续失败重试最长约 6 分钟。不要靠重启清理错误。API 401 时核对专用令牌，不能据此给 SA 扩权。
+# 回退：kubectl -n kube-ops rollout undo deploy/metrics-scraper
+# 回退仅恢复 Pod 模板；原 ConfigMap、Secret、RBAC、Service、网络策略应从升级前版本恢复。
+# 两个组件共享 kube-ops/metrics-scraper-access。轮换时重启采集器并验证 Agent 挂载，注意 emptyDir。
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kube-ops
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: metrics-scraper
+  namespace: kube-ops
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: metrics-scraper-metrics-scraper
+rules:
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods", "nodes"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["pods","resourcequotas","persistentvolumeclaims","nodes","namespaces","persistentvolumes"]
+    verbs: ["list","watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments","replicasets","statefulsets","daemonsets"]
+    verbs: ["list","watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs","cronjobs"]
+    verbs: ["list","watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: metrics-scraper-metrics-scraper
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: metrics-scraper-metrics-scraper
+subjects:
+  - kind: ServiceAccount
+    name: metrics-scraper
+    namespace: kube-ops
+---
+# 增强模式需要 nodes/proxy 和 /metrics，前者允许访问 kubelet 代理，请限制此 SA 的使用范围。
+# Upgrade an existing metrics-scraper installation. Requires node proxy access.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: metrics-scraper-enhanced-read}
+rules:
+  - apiGroups: [""]
+    resources: ["nodes/proxy"]
+    verbs: ["get"]
+  - nonResourceURLs: ["/metrics"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: metrics-scraper-enhanced-read}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: metrics-scraper-enhanced-read
+subjects:
+  - {kind: ServiceAccount, name: metrics-scraper, namespace: kube-ops}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: metrics-scraper-enhanced-rc8
+  namespace: kube-ops
+data:
+  scraper.yaml: |
+    mode: "enhanced"
+    cluster: "local"
+    storage: "sqlite"
+    dbFile: /data/metrics.db
+    tokenFile: /access/token
+    # API Server 必须暴露 etcd_request_duration_seconds_count 和对应 bucket。
+    # 这里的 etcd 开关只控制直接连接成员的深度采集。额外端点可在工作台生成。
+    collectors:
+      kubelet: enabled
+      cadvisor: enabled
+      apiserver: enabled
+      nodeExporter: disabled
+      ksm: disabled
+      etcd: disabled
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: metrics-scraper
+  namespace: kube-ops
+spec:
+  selector: {app.kubernetes.io/instance: metrics-scraper}
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: metrics-scraper
+  namespace: kube-ops
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/instance: metrics-scraper}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-ops
+      ports: [{protocol: TCP, port: 8000}]
+---
+# Token/Kubeconfig 直连可选角色，默认不绑定。只有确实需要的后端身份才授予。
+# kubectl -n kube-ops create rolebinding aiops-scraper-reader --role=aiops-scraper-reader --serviceaccount=实际命名空间:实际账号
+# 证书身份改用 --user=实际用户名。允许端口转发至本命名空间所有 Pod，请保持命名空间专用。
+# Optional direct access. Bind only to the identity used by cluster-service.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: aiops-scraper-reader
+  namespace: kube-ops
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["metrics-scraper-access"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods/portforward"]
+    verbs: ["create"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: metrics-scraper-from-kubeagent
+  namespace: kube-ops
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: metrics-scraper
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-ops
+          podSelector:
+            matchLabels:
+              app: kubeagent
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metrics-scraper
+  namespace: kube-ops
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: metrics-scraper}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: metrics-scraper
+        app.kubernetes.io/version: "rc8"
+    spec:
+      automountServiceAccountToken: true
+      serviceAccountName: metrics-scraper
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: scraper
+          image: "docker.io/library/metrics-scraper:2.0.0-rc.8"
+          imagePullPolicy: Never
+          args: ["--config=/config/scraper.yaml"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          ports: [{containerPort: 8000}]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "2", memory: 1Gi}
+          startupProbe:
+            httpGet: {path: /healthz, port: 8000}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000, scheme: HTTP}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8000, scheme: HTTP}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: temp, mountPath: /tmp}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: access, mountPath: /access, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: metrics-scraper-enhanced-rc8}
+        - name: temp
+          emptyDir: {sizeLimit: 256Mi}
+        - name: data
+          # 持久化时用下面一行替换 emptyDir，预建 RWO PVC，建议至少 5Gi，UID/GID 10001 可写。
+          # persistentVolumeClaim: {claimName: metrics-scraper-data}
+          emptyDir: {sizeLimit: 3Gi}
+        - name: access
+          secret:
+            secretName: metrics-scraper-access
+            optional: false
+            defaultMode: 288  # 0440
+            items: [{key: token, path: token}]

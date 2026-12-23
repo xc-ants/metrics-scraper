@@ -1,0 +1,6 @@
+apiVersion: v2
+name: metrics-scraper
+description: Single-instance Kubernetes metrics history service
+type: application
+version: 2.0.0-rc.1
+appVersion: "2.0.0-rc.1"

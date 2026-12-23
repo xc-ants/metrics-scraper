@@ -1,0 +1,19 @@
+image: metrics-scraper:2.0.0-rc.1
+mode: standard
+storage: sqlite
+cluster: local
+# Existing Secret containing a key named token (32 or more random bytes).
+tokenSecret: metrics-scraper-access
+# Restrict all access to the release namespace by default.
+clusterWide: false
+allowNodeProxy: false
+allowAPIMetrics: false
+existingClaim: ""
+tlsSecret: ""
+# Optional Secret with additional per-endpoint TLS material.
+endpointSecret: ""
+# Raw YAML fragment for the endpoints map.
+endpoints: ""
+networkPolicy: true
+clientNamespace: ""
+enableEtcd: false

@@ -1,0 +1,23 @@
+mode: enhanced
+cluster: local
+listen: 127.0.0.1:8000
+tokenFile: ./scraper.token
+storage: memory
+namespaces: [demo]
+policies:
+  pod:
+    retention: 3h
+budget:
+  maxBytes: 536870912
+  maxDiskBytes: 2147483648
+  maxSeries: 300000
+  maxSamples: 20000000
+  recoveryPercent: 70
+  highPercent: 80
+  criticalPercent: 90
+  maxQueries: 20
+  maxMetrics: 10
+  maxPoints: 50000
+  maxScan: 500000
+  maxConcurrent: 8
+  timeout: 5s

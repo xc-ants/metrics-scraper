@@ -1,0 +1,38 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22.x'
+      - run: go mod verify && go vet ./...
+      - run: go test -count=1 -race -coverprofile=coverage.out ./...
+      - run: go build -trimpath -o /tmp/scraper .
+      - run: python3 hack/legacy_smoke.py /tmp/scraper /tmp/legacy-evidence
+      - run: python3 hack/v2_smoke.py /tmp/scraper
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+      - run: |
+          helm lint deploy/metrics-scraper
+          helm template demo deploy/metrics-scraper --namespace demo
+          helm template demo deploy/metrics-scraper --set clusterWide=true,mode=enhanced
+          helm package deploy/metrics-scraper
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - run: |
+          docker buildx build --platform linux/${{ matrix.arch }} --load -t scraper:check .
+          docker run --rm --platform linux/${{ matrix.arch }} scraper:check --check-config
+          python3 hack/image_smoke.py scraper:check linux/${{ matrix.arch }}

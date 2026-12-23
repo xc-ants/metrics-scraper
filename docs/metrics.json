@@ -1,0 +1,1696 @@
+[
+  {
+    "Name": "cpu.usage_cores",
+    "Kind": "Gauge",
+    "Unit": "core",
+    "Field": "usage.cpu",
+    "Formula": "quantity in cores",
+    "Resources": [
+      "Node",
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "metrics-server",
+      "kubelet",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "memory.working_set_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "usage.memory",
+    "Formula": "working set in bytes",
+    "Resources": [
+      "Node",
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "metrics-server",
+      "kubelet",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.capacity_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "status.capacity.cpu",
+    "Formula": "usage / capacity",
+    "Resources": [
+      "Node",
+      "Cluster"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "network.receive_bytes_total",
+    "Kind": "Counter",
+    "Unit": "byte",
+    "Field": "rxBytes",
+    "Formula": "cumulative",
+    "Resources": [
+      "Pod",
+      "Node"
+    ],
+    "Sources": [
+      "kubelet",
+      "cadvisor"
+    ],
+    "Labels": [
+      "interface"
+    ]
+  },
+  {
+    "Name": "network.receive_bytes_per_second",
+    "Kind": "Gauge",
+    "Unit": "byte/s",
+    "Field": "rxBytes",
+    "Formula": "delta / elapsed seconds",
+    "Resources": [
+      "Pod",
+      "Node",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": [
+      "interface"
+    ]
+  },
+  {
+    "Name": "apiserver.request_duration_seconds_bucket",
+    "Kind": "Histogram",
+    "Unit": "count",
+    "Field": "apiserver_request_duration_seconds_bucket",
+    "Formula": "cumulative bucket",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "apiserver"
+    ],
+    "Labels": [
+      "le",
+      "verb"
+    ]
+  },
+  {
+    "Name": "apiserver.latency_p95_seconds",
+    "Kind": "Gauge",
+    "Unit": "s",
+    "Field": "apiserver_request_duration_seconds_bucket",
+    "Formula": "quantile(0.95, sum by le(rate(bucket)))",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.capacity_cores",
+    "Kind": "Gauge",
+    "Unit": "core",
+    "Field": "cpu.capacity_cores",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Cluster"
+    ],
+    "Sources": [
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.allocatable_cores",
+    "Kind": "Gauge",
+    "Unit": "core",
+    "Field": "cpu.allocatable_cores",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Cluster"
+    ],
+    "Sources": [
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "memory.capacity_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "memory.capacity_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Cluster"
+    ],
+    "Sources": [
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "memory.allocatable_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "memory.allocatable_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Cluster"
+    ],
+    "Sources": [
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.allocatable_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "cpu.allocatable_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Cluster"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "memory.capacity_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "memory.capacity_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Cluster"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "memory.allocatable_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "memory.allocatable_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Cluster"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.requests_cores",
+    "Kind": "Gauge",
+    "Unit": "core",
+    "Field": "cpu.requests_cores",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.limits_cores",
+    "Kind": "Gauge",
+    "Unit": "core",
+    "Field": "cpu.limits_cores",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "memory.requests_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "memory.requests_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "memory.limits_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "memory.limits_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.request_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "cpu.request_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.limit_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "cpu.limit_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "memory.request_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "memory.request_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "memory.limit_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "memory.limit_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Container",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "status.ready",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "status.ready",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Node",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "container.restarts_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "container.restarts_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Container"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "status.running",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "status.running",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "status.pending",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "status.pending",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "status.failed",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "status.failed",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "status.succeeded",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "status.succeeded",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "pods.capacity",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "pods.capacity",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "pods.count",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "pods.count",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Cluster",
+      "Namespace"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "pods.ready",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "pods.ready",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Cluster",
+      "Namespace"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "workloads.count",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "workloads.count",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Cluster",
+      "Namespace"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "nodes.count",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "nodes.count",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Cluster"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "nodes.ready",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "nodes.ready",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Cluster"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "replicas.desired",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "replicas.desired",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "replicas.ready",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "replicas.ready",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "replicas.available",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "replicas.available",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "replicas.updated",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "replicas.updated",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "replicas.unavailable",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "replicas.unavailable",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "replicas.scheduled",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "replicas.scheduled",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "replicas.active",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "replicas.active",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "job.succeeded",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "job.succeeded",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "job.failed",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "job.failed",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cron.suspended",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "cron.suspended",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes",
+      "ksm"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cron.last_schedule_seconds",
+    "Kind": "Gauge",
+    "Unit": "s",
+    "Field": "cron.last_schedule_seconds",
+    "Formula": "see source mapping",
+    "Resources": [
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cron.last_success_seconds",
+    "Kind": "Gauge",
+    "Unit": "s",
+    "Field": "cron.last_success_seconds",
+    "Formula": "see source mapping",
+    "Resources": [
+      "CronJob"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "quota.cpu_hard",
+    "Kind": "Gauge",
+    "Unit": "core",
+    "Field": "quota.cpu_hard",
+    "Formula": "see source mapping",
+    "Resources": [
+      "ResourceQuota"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "quota.cpu_used",
+    "Kind": "Gauge",
+    "Unit": "core",
+    "Field": "quota.cpu_used",
+    "Formula": "see source mapping",
+    "Resources": [
+      "ResourceQuota"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "quota.memory_hard",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "quota.memory_hard",
+    "Formula": "see source mapping",
+    "Resources": [
+      "ResourceQuota"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "quota.memory_used",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "quota.memory_used",
+    "Formula": "see source mapping",
+    "Resources": [
+      "ResourceQuota"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "storage.capacity_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "storage.capacity_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Pod",
+      "Container",
+      "PVC",
+      "Cluster",
+      "PV"
+    ],
+    "Sources": [
+      "kubelet",
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "storage.available_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "storage.available_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Pod",
+      "Container",
+      "PVC",
+      "Cluster",
+      "PV"
+    ],
+    "Sources": [
+      "kubelet",
+      "kubernetes",
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "storage.used_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "storage.used_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Pod",
+      "Container",
+      "PVC",
+      "Cluster",
+      "PV"
+    ],
+    "Sources": [
+      "kubelet",
+      "kubernetes",
+      "derived",
+      "hostpath"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "storage.used_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "storage.used_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Pod",
+      "Container",
+      "PVC",
+      "Cluster",
+      "PV"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "volume.bound",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "volume.bound",
+    "Formula": "see source mapping",
+    "Resources": [
+      "PVC",
+      "PV"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "storage.requested_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "storage.requested_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "PVC"
+    ],
+    "Sources": [
+      "kubernetes"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "network.receive_errors_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "network.receive_errors_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Node"
+    ],
+    "Sources": [
+      "kubelet"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "network.transmit_errors_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "network.transmit_errors_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Node"
+    ],
+    "Sources": [
+      "kubelet"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "network.receive_drops_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "network.receive_drops_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Node"
+    ],
+    "Sources": [
+      "kubelet"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "network.transmit_drops_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "network.transmit_drops_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Node"
+    ],
+    "Sources": [
+      "kubelet"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "network.transmit_bytes_total",
+    "Kind": "Counter",
+    "Unit": "byte",
+    "Field": "network.transmit_bytes_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Node"
+    ],
+    "Sources": [
+      "kubelet",
+      "cadvisor"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "network.transmit_bytes_per_second",
+    "Kind": "Gauge",
+    "Unit": "byte/s",
+    "Field": "network.transmit_bytes_per_second",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Pod",
+      "Node",
+      "Cluster",
+      "Namespace",
+      "Deployment",
+      "StatefulSet",
+      "DaemonSet",
+      "ReplicaSet",
+      "Job",
+      "CronJob"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "load.1",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "load.1",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node"
+    ],
+    "Sources": [
+      "nodeExporter"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "load.5",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "load.5",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node"
+    ],
+    "Sources": [
+      "nodeExporter"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "load.15",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "load.15",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node"
+    ],
+    "Sources": [
+      "nodeExporter"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "disk.read_bytes_per_second",
+    "Kind": "Gauge",
+    "Unit": "byte/s",
+    "Field": "disk.read_bytes_per_second",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Container"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "disk.write_bytes_per_second",
+    "Kind": "Gauge",
+    "Unit": "byte/s",
+    "Field": "disk.write_bytes_per_second",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Container"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "disk.read_bytes_total",
+    "Kind": "Counter",
+    "Unit": "byte",
+    "Field": "disk.read_bytes_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Container"
+    ],
+    "Sources": [
+      "nodeExporter",
+      "cadvisor"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "disk.write_bytes_total",
+    "Kind": "Counter",
+    "Unit": "byte",
+    "Field": "disk.write_bytes_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Node",
+      "Container"
+    ],
+    "Sources": [
+      "nodeExporter",
+      "cadvisor"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.throttled_seconds_total",
+    "Kind": "Counter",
+    "Unit": "s",
+    "Field": "cpu.throttled_seconds_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Container"
+    ],
+    "Sources": [
+      "cadvisor"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.periods_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "cpu.periods_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Container"
+    ],
+    "Sources": [
+      "cadvisor"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.throttled_periods_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "cpu.throttled_periods_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Container"
+    ],
+    "Sources": [
+      "cadvisor"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "cpu.throttled_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "cpu.throttled_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Container"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.inflight",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "apiserver.inflight",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "apiserver"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.requests_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "apiserver.requests_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "apiserver"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.responses_4xx_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "apiserver.responses_4xx_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "apiserver"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.responses_5xx_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "apiserver.responses_5xx_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "apiserver"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.requests_per_second",
+    "Kind": "Gauge",
+    "Unit": "request/s",
+    "Field": "apiserver.requests_per_second",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.responses_4xx_per_second",
+    "Kind": "Gauge",
+    "Unit": "request/s",
+    "Field": "apiserver.responses_4xx_per_second",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.responses_5xx_per_second",
+    "Kind": "Gauge",
+    "Unit": "request/s",
+    "Field": "apiserver.responses_5xx_per_second",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.error_4xx_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "apiserver.error_4xx_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.error_5xx_ratio",
+    "Kind": "Gauge",
+    "Unit": "ratio",
+    "Field": "apiserver.error_5xx_ratio",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.latency_p50_seconds",
+    "Kind": "Gauge",
+    "Unit": "s",
+    "Field": "apiserver.latency_p50_seconds",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "apiserver.latency_p99_seconds",
+    "Kind": "Gauge",
+    "Unit": "s",
+    "Field": "apiserver.latency_p99_seconds",
+    "Formula": "see source mapping",
+    "Resources": [
+      "APIServer"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.has_leader",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "etcd.has_leader",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "etcd"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.is_leader",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "etcd.is_leader",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "etcd"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.proposals_pending",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "etcd.proposals_pending",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "etcd"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.proposals_failed_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "etcd.proposals_failed_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "etcd"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.requests_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "etcd.requests_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "etcd"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.db_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "etcd.db_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "etcd"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.requests_per_second",
+    "Kind": "Gauge",
+    "Unit": "request/s",
+    "Field": "etcd.requests_per_second",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.latency_p95_seconds",
+    "Kind": "Gauge",
+    "Unit": "s",
+    "Field": "etcd.latency_p95_seconds",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.latency_p99_seconds",
+    "Kind": "Gauge",
+    "Unit": "s",
+    "Field": "etcd.latency_p99_seconds",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "etcd.wal_p95_seconds",
+    "Kind": "Gauge",
+    "Unit": "s",
+    "Field": "etcd.wal_p95_seconds",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Etcd"
+    ],
+    "Sources": [
+      "derived"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "scraper.goroutines",
+    "Kind": "Gauge",
+    "Unit": "count",
+    "Field": "scraper.goroutines",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Scraper"
+    ],
+    "Sources": [
+      "self"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "scraper.gc_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "scraper.gc_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Scraper"
+    ],
+    "Sources": [
+      "self"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "scraper.queries_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "scraper.queries_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Scraper"
+    ],
+    "Sources": [
+      "self"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "scraper.errors_total",
+    "Kind": "Counter",
+    "Unit": "count",
+    "Field": "scraper.errors_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Scraper"
+    ],
+    "Sources": [
+      "self"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "scraper.heap_bytes",
+    "Kind": "Gauge",
+    "Unit": "byte",
+    "Field": "scraper.heap_bytes",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Scraper"
+    ],
+    "Sources": [
+      "self"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "scraper.cpu_seconds_total",
+    "Kind": "Counter",
+    "Unit": "s",
+    "Field": "scraper.cpu_seconds_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Scraper"
+    ],
+    "Sources": [
+      "self"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "scraper.gc_cpu_seconds_total",
+    "Kind": "Counter",
+    "Unit": "s",
+    "Field": "scraper.gc_cpu_seconds_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Scraper"
+    ],
+    "Sources": [
+      "self"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "scraper.query_seconds_total",
+    "Kind": "Counter",
+    "Unit": "s",
+    "Field": "scraper.query_seconds_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Scraper"
+    ],
+    "Sources": [
+      "self"
+    ],
+    "Labels": null
+  },
+  {
+    "Name": "scraper.collect_seconds_total",
+    "Kind": "Counter",
+    "Unit": "s",
+    "Field": "scraper.collect_seconds_total",
+    "Formula": "see source mapping",
+    "Resources": [
+      "Scraper"
+    ],
+    "Sources": [
+      "self"
+    ],
+    "Labels": null
+  }
+]
