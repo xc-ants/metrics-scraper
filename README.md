@@ -4,6 +4,12 @@ Kubernetes 短期指标采集服务。无新增参数时沿用 v1.0.9 行为。S
 
 [部署与使用](docs/OPERATIONS.md) · [配置](docs/CONFIGURATION.md) · [接口](docs/API_SPEC.md) · [指标](docs/METRICS_CATALOG.md) · [存储](docs/STORAGE_DESIGN.md) · [验收与限制](docs/ACCEPTANCE.md) · [开发进度](docs/PROGRESS.md)
 
+视图效果
+
+![运行概念](docs/images/运行概念.png)
+![监控分析](docs/images/监控分析.png)
+![集群总览](docs/images/集群总览.png)
+
 ## 原版说明
 
 # dashboard-metrics-scraper
