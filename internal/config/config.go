@@ -16,20 +16,23 @@ import (
 )
 
 type Budget struct {
-	MaxDiskBytes    int64         `yaml:"maxDiskBytes"`
-	MaxBytes        int64         `yaml:"maxBytes"`
-	MaxSeries       int64         `yaml:"maxSeries"`
-	MaxSamples      int64         `yaml:"maxSamples"`
-	Recovery        int           `yaml:"recoveryPercent"`
-	High            int           `yaml:"highPercent"`
-	Critical        int           `yaml:"criticalPercent"`
-	MaxQueries      int           `yaml:"maxQueries"`
-	MaxMetrics      int           `yaml:"maxMetrics"`
-	MaxPoints       int64         `yaml:"maxPoints"`
-	MaxScan         int64         `yaml:"maxScan"`
-	MaxConcurrent   int           `yaml:"maxConcurrent"`
-	ResourceTimeout time.Duration `yaml:"resourceTimeout"`
-	Timeout         time.Duration `yaml:"timeout"`
+	MaxDiskBytes       int64         `yaml:"maxDiskBytes"`
+	MaxBytes           int64         `yaml:"maxBytes"`
+	MaxSeries          int64         `yaml:"maxSeries"`
+	MaxSamples         int64         `yaml:"maxSamples"`
+	Recovery           int           `yaml:"recoveryPercent"`
+	High               int           `yaml:"highPercent"`
+	Critical           int           `yaml:"criticalPercent"`
+	MaxQueries         int           `yaml:"maxQueries"`
+	MaxMetrics         int           `yaml:"maxMetrics"`
+	MaxPoints          int64         `yaml:"maxPoints"`
+	MaxScan            int64         `yaml:"maxScan"`
+	MaxConcurrent      int           `yaml:"maxConcurrent"`
+	AggregateTimeout   time.Duration `yaml:"aggregateTimeout"`
+	MaintenanceTimeout time.Duration `yaml:"maintenanceTimeout"`
+	CollectionTimeout  time.Duration `yaml:"collectionTimeout"`
+	ResourceTimeout    time.Duration `yaml:"resourceTimeout"`
+	Timeout            time.Duration `yaml:"timeout"`
 }
 
 func (b Budget) QueryLimits() contract.Limits {
@@ -45,7 +48,7 @@ func (b Budget) validate() error {
 	if !(0 < b.Recovery && b.Recovery < b.High && b.High < b.Critical && b.Critical < 100) {
 		return fmt.Errorf("require 0 < recovery < high < critical < 100")
 	}
-	if b.MaxConcurrent > 1024 || b.MaxQueries > 1000 || b.MaxMetrics > 1024 || b.MaxPoints > 1000000 || b.MaxScan > 10000000 || b.ResourceTimeout < 0 || b.ResourceTimeout > 5*time.Minute || b.Timeout > 5*time.Minute {
+	if b.MaxConcurrent > 1024 || b.MaxQueries > 1000 || b.MaxMetrics > 1024 || b.MaxPoints > 1000000 || b.MaxScan > 10000000 || b.AggregateTimeout < 0 || b.AggregateTimeout > 5*time.Minute || b.MaintenanceTimeout < 0 || b.MaintenanceTimeout > 5*time.Minute || b.CollectionTimeout < 0 || b.CollectionTimeout > 5*time.Minute || b.ResourceTimeout < 0 || b.ResourceTimeout > 5*time.Minute || b.Timeout > 5*time.Minute {
 		return fmt.Errorf("unsafe query or timeout limit")
 	}
 	if b.MaxQueries <= 0 || b.MaxMetrics <= 0 || b.MaxPoints <= 0 || b.MaxScan < b.MaxPoints || b.MaxConcurrent <= 0 || b.Timeout <= 0 {
@@ -159,7 +162,7 @@ func Resolve(fs *pflag.FlagSet, envNamespace string) (Config, error) {
 	f := file{Config: Config{Cluster: "local", Listen: ":8000", Mode: "legacy", Storage: "sqlite", DBFile: "/tmp/metrics.db", LogLevel: "info", LogToStderr: true,
 		Budget: Budget{MaxDiskBytes: 2 << 30, MaxBytes: 512 << 20, MaxSeries: 300000, MaxSamples: 20000000,
 			Recovery: 70, High: 80, Critical: 90,
-			MaxQueries: 20, MaxMetrics: 10, MaxPoints: 50000, MaxScan: 500000, MaxConcurrent: 8, ResourceTimeout: 20 * time.Second, Timeout: 5 * time.Second}}}
+			MaxQueries: 20, MaxMetrics: 10, MaxPoints: 50000, MaxScan: 500000, MaxConcurrent: 8, AggregateTimeout: 20 * time.Second, MaintenanceTimeout: 30 * time.Second, ResourceTimeout: 20 * time.Second, Timeout: 5 * time.Second}}}
 	if fs.Changed("config") {
 		path, _ := fs.GetString("config")
 		if err := read(path, &f); err != nil {

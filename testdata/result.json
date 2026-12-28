@@ -1,0 +1,29 @@
+{
+  "id": "cpu",
+  "status": "partial",
+  "series": [
+    {
+      "resource": {
+        "cluster": "local",
+        "kind": "Pod",
+        "namespace": "demo",
+        "name": "web",
+        "uid": "uid-web"
+      },
+      "metric": "cpu.usage_cores",
+      "unit": "core",
+      "points": [
+        {
+          "time": "2026-01-01T00:00:00Z",
+          "value": 0.5,
+          "quality": "ok"
+        },
+        {
+          "time": "2026-01-01T00:01:00Z",
+          "value": null,
+          "quality": "missing"
+        }
+      ]
+    }
+  ]
+}

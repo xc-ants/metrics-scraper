@@ -12,16 +12,20 @@ import (
 // Store serializes state transitions. Waiting for a writer is cancellable.
 type Store struct {
 	timings operationTimings
-	byName  map[resourceName][]contract.Key
-	path    string
-	gate    chan struct{}
-	closed  bool
-	limit   config.Budget
-	stats   contract.Stats
-	db      *sql.DB
-	rings   map[contract.Key]*ring
-	cutoffs map[string]int64
-	cutover int64
+	// Complete SQLite latest-point index, protected by gate. Nil before warm-up or over budget.
+	latest         map[contract.Key]point
+	latestCost     int64
+	latestDisabled bool
+	byName         map[resourceName][]contract.Key
+	path           string
+	gate           chan struct{}
+	closed         bool
+	limit          config.Budget
+	stats          contract.Stats
+	db             *sql.DB
+	rings          map[contract.Key]*ring
+	cutoffs        map[string]int64
+	cutover        int64
 }
 
 var _ contract.Storage = (*Store)(nil)
@@ -167,6 +171,15 @@ func (s *Store) Write(ctx context.Context, batch []contract.Sample) error {
 	if s.db != nil {
 		if err = s.diskRoom(ctx); err == nil {
 			err = s.writeSQL(ctx, grouped)
+			if err == nil && s.latest != nil {
+				for k, rows := range grouped {
+					for _, p := range rows {
+						if old, ok := s.latest[k]; !ok || p.at > old.at {
+							s.cachePoint(k, p)
+						}
+					}
+				}
+			}
 		}
 	} else {
 		err = s.writeMemory(ctx, grouped)
@@ -184,6 +197,24 @@ func (s *Store) fits(st contract.Stats) bool {
 	return st.Points <= s.limit.MaxSamples && st.Series <= s.limit.MaxSeries && st.Bytes <= s.limit.MaxBytes
 }
 
+func (s *Store) cachePoint(k contract.Key, p point) {
+	if s.latest == nil {
+		return
+	}
+	if old, ok := s.latest[k]; ok {
+		s.latestCost -= old.cost()
+	} else {
+		s.latestCost += seriesCost(keyText(k))
+	}
+	s.latestCost += p.cost()
+	if s.latestCost > 32<<20 || s.latestCost > s.limit.MaxBytes || len(s.latest) >= 65536 {
+		s.latest = nil
+		s.latestCost = 0
+		s.latestDisabled = true
+		return
+	}
+	s.latest[k] = p
+}
 func (s *Store) Latest(ctx context.Context, k contract.Key) (contract.Sample, error) {
 	defer s.timings.measure("latest")()
 	if err := s.lock(ctx); err != nil {
@@ -195,6 +226,13 @@ func (s *Store) Latest(ctx context.Context, k contract.Key) (contract.Sample, er
 	}
 	var p point
 	if s.db != nil {
+		if s.latest != nil {
+			cached, ok := s.latest[k]
+			if !ok {
+				return contract.Sample{}, contract.ErrNoSample
+			}
+			return cached.sample(k)
+		}
 		err := s.db.QueryRowContext(ctx, "SELECT at_ms,body FROM v2_points WHERE series_id=(SELECT id FROM v2_series WHERE identity=?) ORDER BY at_ms DESC LIMIT 1", keyText(k)).Scan(&p.at, &p.data)
 		if err == sql.ErrNoRows {
 			return contract.Sample{}, contract.ErrNoSample
@@ -274,6 +312,12 @@ func (s *Store) Prune(ctx context.Context, cutoffs map[string]int64) error {
 	if s.db != nil {
 		if err := s.pruneSQL(ctx, next); err != nil {
 			return err
+		}
+		for k, p := range s.latest {
+			if cutoff, ok := next[k.Resource.Kind]; ok && p.at < cutoff {
+				delete(s.latest, k)
+				s.latestCost -= p.cost() + seriesCost(keyText(k))
+			}
 		}
 	} else {
 		type removal struct {

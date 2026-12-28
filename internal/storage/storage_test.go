@@ -433,3 +433,80 @@ func TestDiscoveryAndLimits(t *testing.T) {
 		})
 	}
 }
+
+func TestSQLiteLatestIndex(t *testing.T) {
+	ctx := context.Background()
+	cfg := settings(t, "sqlite")
+	cfg.Budget.MaxSamples = 3
+	cfg.Budget.MaxSeries = 3
+	s := open(t, cfg)
+	first := sample(100)
+	must(t, s.Write(ctx, []contract.Sample{first}))
+	_, err := s.Snapshot(ctx, func(contract.Key) bool { return false })
+	must(t, err)
+	if len(s.latest) != 1 {
+		t.Fatal("incomplete index")
+	}
+	check := func(at int64) {
+		t.Helper()
+		got, err := s.Latest(ctx, first.Key)
+		must(t, err)
+		if got.ObservedMS != at || *got.Value != float64(at) {
+			t.Fatal(got)
+		}
+		*got.Value = 0
+		all, err := s.Snapshot(ctx, func(contract.Key) bool { return true })
+		must(t, err)
+		if len(all) != 1 || *all[0].Value != float64(at) {
+			t.Fatal(all)
+		}
+	}
+	dup := sample(100)
+	*dup.Value = 999
+	must(t, s.Write(ctx, []contract.Sample{dup, sample(90)}))
+	check(100)
+	must(t, s.Write(ctx, []contract.Sample{sample(110)}))
+	check(110)
+	if err = s.Write(ctx, []contract.Sample{sample(120)}); !errors.Is(err, contract.ErrBudget) {
+		t.Fatal(err)
+	}
+	check(110)
+	must(t, s.Prune(ctx, map[string]int64{"Pod": 110}))
+	check(110)
+	must(t, s.Prune(ctx, map[string]int64{"Pod": 111}))
+	if _, err = s.Latest(ctx, first.Key); !errors.Is(err, contract.ErrNoSample) {
+		t.Fatal(err)
+	}
+	must(t, s.Write(ctx, []contract.Sample{sample(130)}))
+	check(130)
+}
+
+func BenchmarkSQLiteRollup(b *testing.B) {
+	ctx := context.Background()
+	cfg := settings(b, "sqlite")
+	cfg.Budget.MaxSeries = 30000
+	s := open(b, cfg)
+	batch := make([]contract.Sample, 1000)
+	for i := 0; i < 24; i++ {
+		for j := range batch {
+			batch[j] = sample(100)
+			batch[j].Key.Resource.UID = fmt.Sprintf("pod-%d", i*1000+j)
+		}
+		must(b, s.Write(ctx, batch))
+	}
+	for _, mode := range []string{"cold", "warm"} {
+		b.Run(mode, func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				if mode == "cold" {
+					s.latest = nil
+					s.latestCost = 0
+				}
+				rows, err := s.Snapshot(ctx, func(k contract.Key) bool { return k.Resource.Kind == "Pod" })
+				must(b, err)
+				if len(rows) != 24000 {
+					b.Fatal(len(rows))
+				}
+			}
+		})
+	}
+}

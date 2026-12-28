@@ -1,0 +1,145 @@
+# KubeAgent 独立部署。先在 kube-ops 创建连接 Secret，或直接使用平台生成的完整接入清单。
+# 使用更新后的 Agent 镜像。独立安装不依赖 Metrics Scraper。
+# 两组件共用命名空间，卸载请勿直接 delete -f 或删除命名空间。
+#   set -euo pipefail
+#   set +x
+#   kubectl config current-context
+#   kubectl create namespace kube-ops --dry-run=client -o yaml | kubectl apply -f -
+# 新装或旧配置来自外部 Secret。按平台分配的实际参数逐项输入。生产优先使用 wss:// 和可信证书。
+#   read -rp 'Server URL (e.g. ws://10.72.32.73:9080): ' URL
+#   read -rp 'CLUSTER_ID: ' ID
+#   read -rp 'AGENT_NAME: ' NAME
+#   read -rsp 'AGENT_TOKEN: ' TOKEN; echo
+#   test -n "$URL" && test -n "$ID" && test -n "$NAME" && test -n "$TOKEN" || exit 1
+#   (umask 077; f=$(mktemp); trap 'rm -f "$f"' EXIT; printf '%s\n' "AGENT_SERVER_URL=$URL" "CLUSTER_ID=$ID" "AGENT_NAME=$NAME" "AGENT_TOKEN=$TOKEN" >"$f"; kubectl -n kube-ops create secret generic kubeagent-connection --from-env-file="$f")
+#   unset TOKEN
+#   kubectl apply -f kubeagent.yaml
+#   kubectl -n kube-ops rollout status deploy/kubeagent --timeout=180s
+#   kubectl -n kube-ops logs deploy/kubeagent --tail=30
+# 启用 Scraper 时直接挂载同一命名空间的 metrics-scraper-access，无需复制。
+# 目标服务 http://metrics-scraper.kube-ops.svc:8000
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kube-ops
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kubeagent
+  namespace: kube-ops
+---
+# 采用单独的只读角色，保留已有 kubeagent 管理授权。新装不自动获取 Secret 读取、exec 或写权限。
+# 若需要平台运维操作，另按实际审批的功能授权。services/proxy 用于现有 Prometheus 查询。
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: kubeagent-rc7-observe}
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "namespaces", "pods", "services", "endpoints", "events", "persistentvolumes", "persistentvolumeclaims", "resourcequotas", "replicationcontrollers", "configmaps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["services/proxy"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: kubeagent-rc7-observe}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubeagent-rc7-observe
+subjects:
+  - {kind: ServiceAccount, namespace: kube-ops, name: kubeagent}
+---
+# BEGIN_AGENT_DEPLOYMENT
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubeagent
+  namespace: kube-ops
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      app: kubeagent
+  template:
+    metadata:
+      labels:
+        app: kubeagent
+    spec:
+      serviceAccountName: kubeagent
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: kubeagent
+          image: registry.rongma.tech/system/kubeagent:2.0.0-rc.2
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          env:
+            - name: AGENT_SERVER_URL
+              valueFrom:
+                secretKeyRef: {name: kubeagent-connection, key: AGENT_SERVER_URL}
+            - name: CLUSTER_ID
+              valueFrom:
+                secretKeyRef: {name: kubeagent-connection, key: CLUSTER_ID}
+            - name: AGENT_TOKEN
+              valueFrom:
+                secretKeyRef: {name: kubeagent-connection, key: AGENT_TOKEN}
+            - name: AGENT_NAME
+              valueFrom:
+                secretKeyRef: {name: kubeagent-connection, key: AGENT_NAME}
+            - {name: AGENT_HEARTBEAT, value: "15"}
+            - {name: AGENT_TIMEOUT, value: "10"}
+            - {name: AGENT_METRICS_INTERVAL, value: "60"}
+            - {name: AGENT_METRICS_SOURCE, value: "monitoring.kube-prometheus-stack-prometheus:9090"}
+            # 默认只推送隧道统计。需要主动推送 Prometheus 指标时配置上方地址并改为 false。
+            - {name: AGENT_TUNNEL_STATS_ONLY, value: "true"}
+            - {name: AGENT_METRICS_DISABLE, value: "false"}
+            # - {name: AGENT_PROXY, value: "http://proxy.example:3128"}
+          volumeMounts:
+            - name: scraper-auth
+              mountPath: /etc/kubeagent/metrics-scraper
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+      volumes:
+        - name: scraper-auth
+          secret:
+            secretName: metrics-scraper-access
+            # 缺少令牌时 Agent 隧道仍可独立运行；Scraper 查询需下方 token 文件可读。
+            optional: true
+            defaultMode: 288  # 0440
+            items:
+              - key: token
+                path: token

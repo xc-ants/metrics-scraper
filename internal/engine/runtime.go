@@ -67,6 +67,7 @@ type Engine struct {
 	querySlots, collectSlots              chan struct{}
 	queries, failures, queryNS, collectNS uint64
 	pressure                              int32
+	lastPrune                             time.Time // Owned by the single maintenance loop.
 	reload                                func() (config.Config, error)
 }
 
@@ -209,9 +210,18 @@ func (e *Engine) loop(ctx context.Context, j job) {
 		}
 		start := time.Now().UTC()
 		critical := j.name == "metrics/Node" || strings.HasPrefix(j.name, "metrics/Pod/") || strings.HasPrefix(j.name, "resources/Pod/") || j.name == "resources/Node/"
-		timeout := cfg.Budget.Timeout
-		if critical && cfg.Budget.ResourceTimeout > 0 {
+		timeout := cfg.Budget.CollectionTimeout
+		switch {
+		case critical:
 			timeout = cfg.Budget.ResourceTimeout
+		case j.name == "aggregate":
+			timeout = cfg.Budget.AggregateTimeout
+			critical = true
+		case j.group == "maintenance":
+			timeout = cfg.Budget.MaintenanceTimeout
+		}
+		if timeout <= 0 {
+			timeout = cfg.Budget.Timeout
 		}
 		run, cancel := context.WithTimeout(ctx, timeout)
 		err := j.run(run)
@@ -300,8 +310,12 @@ func (e *Engine) maintenance(ctx context.Context) error {
 			cuts[kind] = now.Add(-cfg.Policies[group(kind)].Retention / 2).UnixMilli()
 		}
 	}
-	if err := e.db.Prune(ctx, cuts); err != nil {
-		return err
+	// Reload configuration every tick but avoid repeatedly scanning the same series.
+	if now.Sub(e.lastPrune) >= 30*time.Second {
+		if err := e.db.Prune(ctx, cuts); err != nil {
+			return err
+		}
+		e.lastPrune = now
 	}
 	st, err := e.db.Stats(ctx)
 	if err != nil {

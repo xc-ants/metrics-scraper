@@ -160,6 +160,27 @@ func (s *Store) Snapshot(ctx context.Context, accept func(contract.Key) bool) ([
 			}
 		}
 	} else {
+		if s.latest != nil {
+			for k, p := range s.latest {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
+				if err := add(k, p); err != nil {
+					return nil, err
+				}
+			}
+			return result, nil
+		}
+		complete := false
+		if !s.latestDisabled {
+			s.latest = make(map[contract.Key]point)
+			defer func() {
+				if !complete {
+					s.latest = nil
+					s.latestCost = 0
+				}
+			}()
+		}
 		rows, err := s.db.QueryContext(ctx, `SELECT s.identity,p.at_ms,p.body FROM v2_series s CROSS JOIN v2_points p WHERE p.series_id=s.id
  AND p.at_ms=(SELECT max(x.at_ms) FROM v2_points x WHERE x.series_id=s.id)`)
 		if err != nil {
@@ -176,6 +197,7 @@ func (s *Store) Snapshot(ctx context.Context, accept func(contract.Key) bool) ([
 			if err = json.Unmarshal(raw, &k); err != nil {
 				return nil, err
 			}
+			s.cachePoint(k, p)
 			if err = add(k, p); err != nil {
 				return nil, err
 			}
@@ -183,6 +205,7 @@ func (s *Store) Snapshot(ctx context.Context, accept func(contract.Key) bool) ([
 		if err = rows.Err(); err != nil {
 			return nil, err
 		}
+		complete = true
 	}
 	return result, nil
 }

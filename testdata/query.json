@@ -1,0 +1,17 @@
+{
+  "id": "cpu",
+  "resource": {
+    "cluster": "local",
+    "kind": "Pod",
+    "namespace": "demo",
+    "name": "web",
+    "uid": "uid-web"
+  },
+  "metrics": [
+    "cpu.usage_cores"
+  ],
+  "start": "2026-01-01T00:00:00Z",
+  "end": "2026-01-01T00:02:00Z",
+  "stepSeconds": 60,
+  "reducer": "last"
+}
